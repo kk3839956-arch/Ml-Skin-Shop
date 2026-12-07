@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MLBB Skin Vault - Admin Control Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Noto Sans Myanmar -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDKs (Compat for single-file WebView compatibility) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+                    },
+                    colors: {
+                        adminBg: '#070A12',
+                        adminCard: '#0E1424',
+                        adminSurface: '#151E33',
+                        adminGold: '#F59E0B',
+                        adminCyan: '#06B6D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #070A12;
+            color: #F8FAFC;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-header {
+            background: rgba(7, 10, 18, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-nav {
+            background: rgba(14, 20, 36, 0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-screen select-none">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== 1. PIN LOCK SCREEN ==================== -->
+    <div id="pinLockScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-adminBg px-4 py-8">
+        <div class="w-full max-w-sm bg-adminCard border border-slate-800 rounded-3xl p-6 space-y-6 shadow-2xl relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-amber-500/15 rounded-full blur-2xl"></div>
+            <div class="absolute -left-10 -bottom-10 w-32 h-32 bg-cyan-500/15 rounded-full blur-2xl"></div>
+
+            <div class="relative z-10 text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 p-[1.5px] shadow-lg shadow-amber-500/20">
+                    <div class="w-full h-full bg-adminBg rounded-[14px] flex items-center justify-center">
+                        <i data-lucide="shield-lock" class="w-7 h-7 text-amber-400"></i>
+                    </div>
+                </div>
+                <h1 class="text-lg font-extrabold text-white tracking-wide">ADMIN CONTROL LOCK</h1>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Admin Dashboard ဖွင့်ရန် 4-Digit PIN ရိုက်ထည့်ပါ<br>
+                    <span class="text-[11px] text-amber-400/90">(Default PIN: 2026)</span>
+                </p>
+            </div>
+
+            <!-- 4 PIN Indicator Dots -->
+            <div class="relative z-10 flex items-center justify-center gap-4" id="pinDots">
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+                <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all"></span>
+            </div>
+
+            <!-- Numeric Keypad -->
+            <div class="relative z-10 grid grid-cols-3 gap-3">
+                <button type="button" onclick="pressPinKey('1')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">1</button>
+                <button type="button" onclick="pressPinKey('2')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">2</button>
+                <button type="button" onclick="pressPinKey('3')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">3</button>
+                <button type="button" onclick="pressPinKey('4')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">4</button>
+                <button type="button" onclick="pressPinKey('5')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">5</button>
+                <button type="button" onclick="pressPinKey('6')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">6</button>
+                <button type="button" onclick="pressPinKey('7')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">7</button>
+                <button type="button" onclick="pressPinKey('8')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">8</button>
+                <button type="button" onclick="pressPinKey('9')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">9</button>
+                <button type="button" onclick="clearPinInput()" class="h-13 py-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 active:scale-95 border border-rose-500/30 text-xs font-bold text-rose-400 flex items-center justify-center transition">
+                    Clear
+                </button>
+                <button type="button" onclick="pressPinKey('0')" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-lg font-extrabold text-white transition">0</button>
+                <button type="button" onclick="backspacePin()" class="h-13 py-3 rounded-2xl bg-adminSurface hover:bg-slate-800 active:scale-95 border border-slate-800 text-slate-300 flex items-center justify-center transition">
+                    <i data-lucide="delete" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN ADMIN WORKSPACE ==================== -->
+    <div id="adminWorkspace" class="hidden pb-24">
+
+        <!-- Sticky Top Header -->
+        <header class="sticky top-0 z-40 glass-header px-4 py-3">
+            <div class="max-w-5xl mx-auto flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-extrabold text-white tracking-wide">
+                            MLBB ADMIN PANEL
+                        </h1>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="dbStatusLabel" class="text-[10px] font-semibold text-slate-400">Local Sync</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="seedDemoDataIfEmpty()" class="px-2.5 py-1.5 rounded-xl bg-adminSurface hover:bg-slate-800 border border-slate-700 text-[11px] font-semibold text-cyan-300 flex items-center gap-1 transition" title="Seed Sample Data">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Sample Data</span>
+                    </button>
+                    <button onclick="lockAdminSession()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-bold text-rose-400 flex items-center gap-1 transition">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        Lock
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Stats Strip -->
+        <div class="max-w-5xl mx-auto px-4 pt-4">
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-3.5">
+                    <p class="text-[10px] sm:text-xs text-slate-400">Pending Orders</p>
+                    <p id="kpiPending" class="text-base sm:text-xl font-extrabold text-amber-400 mt-1">0</p>
+                </div>
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-3.5">
+                    <p class="text-[10px] sm:text-xs text-slate-400">Approved Sales</p>
+                    <p id="kpiRevenue" class="text-base sm:text-xl font-extrabold text-emerald-400 mt-1">0 Ks</p>
+                </div>
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-3.5">
+                    <p class="text-[10px] sm:text-xs text-slate-400">Available Codes</p>
+                    <p id="kpiCodes" class="text-base sm:text-xl font-extrabold text-cyan-400 mt-1">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Tab Content -->
+        <main class="max-w-5xl mx-auto px-4 pt-4">
+
+            <!-- ==================== TAB 1: ORDER MANAGEMENT ==================== -->
+            <section id="adminTab-orders" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-extrabold text-white">Order Management (ငွေလွှဲစစ်ဆေးရန်)</h2>
+                        <p class="text-xs text-slate-400">Approve နှိပ်လိုက်သည်နှင့် Stock ထဲမှ Code တစ်ခုကို ဝယ်သူထံ အလိုအလျောက် ပို့ပေးမည်</p>
+                    </div>
+
+                    <!-- Filter Pills: Pending / Approved / Rejected -->
+                    <div class="flex items-center gap-1.5 bg-adminCard p-1 rounded-xl border border-slate-800 self-start">
+                        <button onclick="setOrderFilter('pending')" id="filterOrder-pending" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">
+                            Pending
+                        </button>
+                        <button onclick="setOrderFilter('approved')" id="filterOrder-approved" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                            Approved
+                        </button>
+                        <button onclick="setOrderFilter('rejected')" id="filterOrder-rejected" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                            Rejected
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Orders List Container -->
+                <div id="adminOrdersContainer" class="space-y-3">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: SKINS & BULK REDEEM CODES ==================== -->
+            <section id="adminTab-skins" class="hidden space-y-5">
+                
+                <!-- Card A: Add New MLBB Skin -->
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">Add New MLBB Skin (Skin အသစ်ထည့်ရန်)</h3>
+                            <p class="text-[11px] text-slate-400">Customer Store ထဲတွင် ချက်ချင်းပေါ်လာမည့် Skin အသစ်ဖန်တီးပါ</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleCreateSkin(event)" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Hero Name *</label>
+                                <input type="text" id="skinHeroInput" required placeholder="e.g. Lancelot" 
+                                    class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Skin Name *</label>
+                                <input type="text" id="skinNameInput" required placeholder="e.g. Bren Esports" 
+                                    class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Role *</label>
+                                <select id="skinRoleInput" class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                                    <option value="Assassin">Assassin</option>
+                                    <option value="Fighter">Fighter</option>
+                                    <option value="Mage">Mage</option>
+                                    <option value="Marksman">Marksman</option>
+                                    <option value="Tank">Tank</option>
+                                    <option value="Support">Support</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Tier *</label>
+                                <select id="skinTierInput" class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                                    <option value="Legend">Legend</option>
+                                    <option value="KOF">KOF</option>
+                                    <option value="Collector">Collector</option>
+                                    <option value="Epic">Epic</option>
+                                    <option value="Starlight">Starlight</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Price (MMK) *</label>
+                                <input type="number" id="skinPriceInput" required min="1000" step="500" placeholder="e.g. 45000" 
+                                    class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Image URL (Optional)</label>
+                            <input type="url" id="skinImageInput" placeholder="https://example.com/skin-banner.jpg (မထည့်ပါက Theme Artwork အလိုအလျောက်သုံးမည်)" 
+                                class="w-full bg-adminBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                        </div>
+
+                        <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition">
+                            + Add Skin to Store
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card B: Bulk Add Redeem Codes -->
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">Bulk Add Redeem Codes (Code အများအပြား ထည့်ရန်)</h3>
+                            <p class="text-[11px] text-slate-400">Skin ရွေးပြီး Redeem Code များကို တစ်ကြောင်းလျှင် Code တစ်ခုနှုန်း Paste ချ၍ ထည့်ပါ</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleBulkCodesSubmit(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Target Skin *</label>
+                            <select id="bulkTargetSkinSelect" class="w-full bg-adminBg border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white focus:outline-none">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Redeem Codes (One Code Per Line) *</label>
+                            <textarea id="bulkCodesInput" required rows="4" placeholder="MLBB-CODE-9921-AA10&#10;MLBB-CODE-7741-BB22&#10;MLBB-CODE-5582-CC39" 
+                                class="w-full bg-adminBg border border-slate-700 focus:border-amber-400 rounded-xl p-3.5 text-xs font-mono text-cyan-300 placeholder-slate-600 focus:outline-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition">
+                            Upload Codes to Inventory
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card C: Remaining Unsold Code Stock Per Skin -->
+                <div class="space-y-2.5">
+                    <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="package" class="w-4 h-4 text-emerald-400"></i>
+                        Remaining Unsold Code Stock Per Skin
+                    </h3>
+                    <div id="adminInventoryList" class="bg-adminCard border border-slate-800 rounded-2xl divide-y divide-slate-800/80 overflow-hidden">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: STORE SETTINGS ==================== -->
+            <section id="adminTab-settings" class="hidden space-y-5">
+                
+                <!-- Card A: Payment Numbers & Account Names -->
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">Payment Accounts (KPay / WavePay)</h3>
+                            <p class="text-[11px] text-slate-400">Customer Store Checkout တွင် ပြသမည့် ငွေလွှဲနံပါတ်နှင့် အမည်များ</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleSavePaymentSettings(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-adminBg/80 p-3.5 rounded-2xl border border-slate-800">
+                            <div>
+                                <label class="block text-xs font-bold text-blue-400 mb-1">KBZPay Phone Number *</label>
+                                <input type="text" id="kpayPhoneInput" required placeholder="09798844210" 
+                                    class="w-full bg-adminCard border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-blue-400 mb-1">KBZPay Account Name *</label>
+                                <input type="text" id="kpayNameInput" required placeholder="U Kyaw Zin" 
+                                    class="w-full bg-adminCard border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-adminBg/80 p-3.5 rounded-2xl border border-slate-800">
+                            <div>
+                                <label class="block text-xs font-bold text-amber-400 mb-1">WavePay Phone Number *</label>
+                                <input type="text" id="wavePhoneInput" required placeholder="09798844210" 
+                                    class="w-full bg-adminCard border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-amber-400 mb-1">WavePay Account Name *</label>
+                                <input type="text" id="waveNameInput" required placeholder="U Kyaw Zin" 
+                                    class="w-full bg-adminCard border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-white">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                            Save Payment Settings
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Card B: Change Admin PIN -->
+                <div class="bg-adminCard border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-slate-800 pb-3">
+                        <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                            <i data-lucide="key" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-extrabold text-white">Change Admin PIN</h3>
+                            <p class="text-[11px] text-slate-400">Admin Lock Screen အတွက် 4-Digit PIN အသစ်ပြောင်းလဲရန်</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleChangePin(event)" class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+                        <div class="flex-1">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">New 4-Digit PIN *</label>
+                            <input type="password" id="newPinInput" required maxlength="4" minlength="4" pattern="[0-9]{4}" placeholder="4 digits (e.g. 8899)" 
+                                class="w-full bg-adminBg border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm font-mono tracking-widest text-white focus:outline-none">
+                        </div>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                            Update PIN
+                        </button>
+                    </form>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- Bottom Navigation Bar (3 Admin Tabs) -->
+        <nav class="fixed bottom-0 left-0 right-0 z-40 glass-nav px-2 py-2">
+            <div class="max-w-lg mx-auto grid grid-cols-3 gap-2">
+                <button onclick="switchAdminTab('orders')" id="navAdmin-orders" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 transition">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-bold mt-0.5">Orders</span>
+                    <span id="navPendingBadge" class="hidden absolute top-1 right-6 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[9px] font-extrabold">0</span>
+                </button>
+
+                <button onclick="switchAdminTab('skins')" id="navAdmin-skins" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white border border-transparent transition">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-bold mt-0.5">Skins & Codes</span>
+                </button>
+
+                <button onclick="switchAdminTab('settings')" id="navAdmin-settings" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white border border-transparent transition">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                    <span class="text-[11px] font-bold mt-0.5">Settings</span>
+                </button>
+            </div>
+        </nav>
+
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. FIREBASE CONFIGURATION (Must match Customer Storefront)
+        // =====================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "YOUR_FIREBASE_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        let db = null;
+        let isCloudEnabled = false;
+
+        try {
+            if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_FIREBASE_API_KEY") {
+                firebase.initializeApp(FIREBASE_CONFIG);
+                db = firebase.firestore();
+                isCloudEnabled = true;
+                document.getElementById('dbStatusLabel').textContent = 'Firestore Connected';
+                document.getElementById('dbStatusDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            }
+        } catch (e) {
+            console.warn("Using local shared storage:", e);
+        }
+
+        // =====================================================================
+        // 2. PIN LOCK SYSTEM (Default PIN: 2026)
+        // =====================================================================
+        let currentAdminPin = localStorage.getItem('mlbb_admin_pin') || '2026';
+        let enteredPin = '';
+
+        function updatePinDots() {
+            const dots = document.querySelectorAll('#pinDots .pin-dot');
+            dots.forEach((dot, idx) => {
+                if (idx < enteredPin.length) {
+                    dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-amber-400 bg-amber-400 scale-110 transition-all';
+                } else {
+                    dot.className = 'pin-dot w-4 h-4 rounded-full border-2 border-slate-600 bg-transparent transition-all';
+                }
+            });
+        }
+
+        function pressPinKey(digit) {
+            if (enteredPin.length >= 4) return;
+            enteredPin += digit;
+            updatePinDots();
+
+            if (enteredPin.length === 4) {
+                setTimeout(() => {
+                    if (enteredPin === currentAdminPin) {
+                        unlockAdminSession();
+                    } else {
+                        showToast('PIN မှားယွင်းနေပါသည် (Default PIN: 2026)', 'error');
+                        enteredPin = '';
+                        updatePinDots();
+                    }
+                }, 150);
+            }
+        }
+
+        function backspacePin() {
+            enteredPin = enteredPin.slice(0, -1);
+            updatePinDots();
+        }
+
+        function clearPinInput() {
+            enteredPin = '';
+            updatePinDots();
+        }
+
+        function unlockAdminSession() {
+            enteredPin = '';
+            updatePinDots();
+            document.getElementById('pinLockScreen').classList.add('hidden');
+            document.getElementById('adminWorkspace').classList.remove('hidden');
+            renderAdminAll();
+            showToast('Admin Dashboard ကို အောင်မြင်စွာ ဖွင့်လှစ်ပြီးပါပြီ', 'success');
+        }
+
+        function lockAdminSession() {
+            enteredPin = '';
+            updatePinDots();
+            document.getElementById('adminWorkspace').classList.add('hidden');
+            document.getElementById('pinLockScreen').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function handleChangePin(e) {
+            e.preventDefault();
+            const newPin = document.getElementById('newPinInput').value.trim();
+            if (!/^[0-9]{4}$/.test(newPin)) {
+                showToast('PIN သည် ဂဏန်း ၄ လုံး ဖြစ်ရပါမည်', 'error');
+                return;
+            }
+            currentAdminPin = newPin;
+            localStorage.setItem('mlbb_admin_pin', newPin);
+            document.getElementById('newPinInput').value = '';
+            showToast('Admin PIN အသစ်သို့ ပြောင်းလဲပြီးပါပြီ', 'success');
+        }
+
+        // =====================================================================
+        // 3. SHARED DATA STATE (Skins, Orders, Payment Settings)
+        // =====================================================================
+        const SAMPLE_SKINS = [
+            {
+                id: 'gusion_k',
+                hero: 'Gusion',
+                skin: "K'",
+                role: 'Assassin',
+                tier: 'KOF',
+                price: 55000,
+                imageUrl: '',
+                artGradient: 'from-rose-900 via-red-950 to-slate-950',
+                icon: 'flame',
+                codes: ['MLBB-KOF-GUS-9011', 'MLBB-KOF-GUS-4420', 'MLBB-KOF-GUS-7781'],
+                stock: 3
+            },
+            {
+                id: 'granger_legend',
+                hero: 'Granger',
+                skin: 'Starfall Knight',
+                role: 'Marksman',
+                tier: 'Legend',
+                price: 75000,
+                imageUrl: '',
+                artGradient: 'from-amber-800 via-orange-950 to-slate-950',
+                icon: 'crown',
+                codes: ['MLBB-LGD-GRN-3301', 'MLBB-LGD-GRN-8824'],
+                stock: 2
+            },
+            {
+                id: 'chou_iori',
+                hero: 'Chou',
+                skin: 'Iori Yagami',
+                role: 'Fighter',
+                tier: 'KOF',
+                price: 60000,
+                imageUrl: '',
+                artGradient: 'from-purple-900 via-indigo-950 to-slate-950',
+                icon: 'zap',
+                codes: ['MLBB-KOF-CHU-5519', 'MLBB-KOF-CHU-6642'],
+                stock: 2
+            },
+            {
+                id: 'ling_collector',
+                hero: 'Ling',
+                skin: 'Serene Plume',
+                role: 'Assassin',
+                tier: 'Collector',
+                price: 48000,
+                imageUrl: '',
+                artGradient: 'from-yellow-800 via-amber-950 to-slate-950',
+                icon: 'feather',
+                codes: ['MLBB-COL-LNG-1029', 'MLBB-COL-LNG-7740', 'MLBB-COL-LNG-9912'],
+                stock: 3
+            }
+        ];
+
+        const SAMPLE_ORDERS = [
+            {
+                orderId: 'ORD-50192',
+                customerId: 'CUST-DEMO-01',
+                skinId: 'gusion_k',
+                hero: 'Gusion',
+                skin: "K'",
+                tier: 'KOF',
+                price: 55000,
+                paymentMethod: 'KBZPay',
+                mlbbId: '48291044 (2019)',
+                txLast5: '73914',
+                status: 'pending',
+                redeemCode: '',
+                timestamp: Date.now() - 120000,
+                createdAtText: '2 mins ago'
+            }
+        ];
+
+        const DEFAULT_PAYMENT_SETTINGS = {
+            kpayPhone: '09798844210',
+            kpayName: 'U Kyaw Zin',
+            wavePhone: '09798844210',
+            waveName: 'U Kyaw Zin'
+        };
+
+        let adminSkins = JSON.parse(localStorage.getItem('mlbb_shared_skins')) || SAMPLE_SKINS;
+        let adminOrders = JSON.parse(localStorage.getItem('mlbb_shared_orders')) || SAMPLE_ORDERS;
+        let paymentSettings = JSON.parse(localStorage.getItem('mlbb_payment_settings')) || DEFAULT_PAYMENT_SETTINGS;
+        let currentOrderFilter = 'pending';
+
+        function persistSharedState() {
+            // Sync stock counts with codes array length
+            adminSkins = adminSkins.map(s => ({
+                ...s,
+                codes: Array.isArray(s.codes) ? s.codes : [],
+                stock: Array.isArray(s.codes) ? s.codes.length : 0
+            }));
+
+            localStorage.setItem('mlbb_shared_skins', JSON.stringify(adminSkins));
+            localStorage.setItem('mlbb_shared_orders', JSON.stringify(adminOrders));
+            localStorage.setItem('mlbb_payment_settings', JSON.stringify(paymentSettings));
+        }
+
+        function seedDemoDataIfEmpty() {
+            adminSkins = JSON.parse(JSON.stringify(SAMPLE_SKINS));
+            adminOrders = JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+            persistSharedState();
+            renderAdminAll();
+            showToast('Sample Skins, Codes နှင့် Pending Order များ ထည့်ပြီးပါပြီ', 'success');
+        }
+
+        function initAdminRealtimeListeners() {
+            if (isCloudEnabled && db) {
+                db.collection('skins').onSnapshot(snap => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                    if (list.length > 0) {
+                        adminSkins = list;
+                        renderSkinsAndCodesTab();
+                        renderKPIs();
+                    }
+                });
+
+                db.collection('orders').onSnapshot(snap => {
+                    const list = [];
+                    snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                    list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    adminOrders = list;
+                    renderOrdersList();
+                    renderKPIs();
+                });
+            } else {
+                // Listen for changes from Customer tab/view
+                window.addEventListener('storage', (e) => {
+                    if (e.key === 'mlbb_shared_orders') {
+                        adminOrders = JSON.parse(e.newValue) || [];
+                        renderOrdersList();
+                        renderKPIs();
+                    }
+                    if (e.key === 'mlbb_shared_skins') {
+                        adminSkins = JSON.parse(e.newValue) || [];
+                        renderSkinsAndCodesTab();
+                        renderKPIs();
+                    }
+                });
+            }
+        }
+
+        // =====================================================================
+        // 4. TAB NAVIGATION & KPI STATS
+        // =====================================================================
+        function switchAdminTab(tabName) {
+            ['orders', 'skins', 'settings'].forEach(t => {
+                document.getElementById(`adminTab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`navAdmin-${t}`);
+                btn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-white border border-transparent transition';
+            });
+
+            document.getElementById(`adminTab-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`navAdmin-${tabName}`);
+            activeBtn.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 transition';
+
+            renderAdminAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function formatMMK(amount) {
+            return Number(amount || 0).toLocaleString('en-US') + ' Ks';
+        }
+
+        function renderKPIs() {
+            const pendingCount = adminOrders.filter(o => o.status === 'pending').length;
+            const approvedRevenue = adminOrders
+                .filter(o => o.status === 'approved')
+                .reduce((acc, o) => acc + (Number(o.price) || 0), 0);
+            const totalCodes = adminSkins.reduce((acc, s) => acc + (Array.isArray(s.codes) ? s.codes.length : (s.stock || 0)), 0);
+
+            document.getElementById('kpiPending').textContent = pendingCount;
+            document.getElementById('kpiRevenue').textContent = formatMMK(approvedRevenue);
+            document.getElementById('kpiCodes').textContent = totalCodes;
+
+            const navBadge = document.getElementById('navPendingBadge');
+            if (pendingCount > 0) {
+                navBadge.textContent = pendingCount;
+                navBadge.classList.remove('hidden');
+            } else {
+                navBadge.classList.add('hidden');
+            }
+        }
+
+        // =====================================================================
+        // 5. ORDER MANAGEMENT & AUTO CODE ASSIGNMENT
+        // =====================================================================
+        function setOrderFilter(status) {
+            currentOrderFilter = status;
+            ['pending', 'approved', 'rejected'].forEach(st => {
+                const btn = document.getElementById(`filterOrder-${st}`);
+                if (st === status) {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+                }
+            });
+            renderOrdersList();
+        }
+
+        function renderOrdersList() {
+            const container = document.getElementById('adminOrdersContainer');
+            const filtered = adminOrders.filter(o => o.status === currentOrderFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="py-12 text-center bg-adminCard border border-slate-800 rounded-2xl">
+                        <i data-lucide="inbox" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
+                        <p class="text-sm font-bold text-slate-300">No ${currentOrderFilter.toUpperCase()} orders found</p>
+                        <p class="text-xs text-slate-500 mt-1">ဤ Status အတွက် Order မရှိသေးပါ</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = filtered.map(order => {
+                const targetSkin = adminSkins.find(s => s.id === order.skinId);
+                const stockLeft = targetSkin ? (Array.isArray(targetSkin.codes) ? targetSkin.codes.length : (targetSkin.stock || 0)) : 0;
+
+                return `
+                    <div class="bg-adminCard border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-xs font-extrabold">
+                                    ${order.orderId}
+                                </span>
+                                <span class="text-xs font-bold text-white">${order.hero} - ${order.skin}</span>
+                                <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-amber-400">${order.tier}</span>
+                            </div>
+                            <span class="text-[11px] text-slate-400">${order.createdAtText || ''}</span>
+                        </div>
+
+                        <!-- Payment & Buyer Details Grid -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs bg-adminBg/70 p-3 rounded-xl border border-slate-800/80">
+                            <div>
+                                <p class="text-[10px] text-slate-400">Price (MMK)</p>
+                                <p class="font-extrabold text-emerald-400 mt-0.5">${formatMMK(order.price)}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400">Payment Method</p>
+                                <p class="font-bold text-white mt-0.5">${order.paymentMethod}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400">Tx Last 5 Digits</p>
+                                <p class="font-mono font-extrabold text-amber-300 mt-0.5">#${order.txLast5}</p>
+                            </div>
+                            <div>
+                                <p class="text-[10px] text-slate-400">Buyer MLBB ID</p>
+                                <p class="font-mono text-slate-200 truncate mt-0.5">${order.mlbbId || 'N/A'}</p>
+                            </div>
+                        </div>
+
+                        <!-- Action Controls or Assigned Code -->
+                        ${order.status === 'pending' ? `
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
+                                <p class="text-[11px] text-slate-400">
+                                    Available Code Stock: <strong class="${stockLeft > 0 ? 'text-cyan-400' : 'text-rose-400'}">${stockLeft} codes</strong>
+                                </p>
+                                <div class="grid grid-cols-2 gap-2.5 sm:w-auto">
+                                    <button onclick="approveOrderAndSendCode('${order.orderId}')" 
+                                        class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/15 active:scale-95 transition">
+                                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                                        Approve & Send Code
+                                    </button>
+                                    <button onclick="rejectOrder('${order.orderId}')" 
+                                        class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                        Reject
+                                    </button>
+                                </div>
+                            </div>
+                        ` : order.status === 'approved' ? `
+                            <div class="flex items-center justify-between bg-emerald-950/30 border border-emerald-500/30 px-3.5 py-2.5 rounded-xl text-xs">
+                                <span class="text-emerald-300 font-semibold">Sent Redeem Code:</span>
+                                <code class="font-mono font-extrabold text-cyan-300">${order.redeemCode}</code>
+                            </div>
+                        ` : `
+                            <div class="text-xs text-rose-400 font-semibold">
+                                Order Rejected
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        async function approveOrderAndSendCode(orderId) {
+            const order = adminOrders.find(o => o.orderId === orderId);
+            if (!order || order.status !== 'pending') return;
+
+            const skinIndex = adminSkins.findIndex(s => s.id === order.skinId);
+            if (skinIndex === -1) {
+                showToast('Skin catalog တွင် ရှာမတွေ့ပါ', 'error');
+                return;
+            }
+
+            const skinObj = adminSkins[skinIndex];
+            if (!Array.isArray(skinObj.codes) || skinObj.codes.length === 0) {
+                showToast(`${skinObj.hero} - ${skinObj.skin} အတွက် Redeem Code Stock မရှိတော့ပါ! အရင်ဖြည့်ပေးပါ။`, 'error');
+                return;
+            }
+
+            // Pop first unsold code & decrement stock
+            const assignedCode = skinObj.codes.shift();
+            skinObj.stock = skinObj.codes.length;
+            order.status = 'approved';
+            order.redeemCode = assignedCode;
+
+            if (isCloudEnabled && db) {
+                try {
+                    await db.collection('skins').doc(skinObj.id).update({
+                        codes: skinObj.codes,
+                        stock: skinObj.stock
+                    });
+                    await db.collection('orders').doc(order.orderId).update({
+                        status: 'approved',
+                        redeemCode: assignedCode
+                    });
+                } catch (err) {
+                    showToast('Cloud Update Error', 'error');
+                    return;
+                }
+            } else {
+                persistSharedState();
+            }
+
+            renderAdminAll();
+            showToast(`Approved! Code (${assignedCode}) ကို Customer ထံ ပို့ပေးပြီးပါပြီ`, 'success');
+        }
+
+        async function rejectOrder(orderId) {
+            const order = adminOrders.find(o => o.orderId === orderId);
+            if (!order) return;
+
+            order.status = 'rejected';
+
+            if (isCloudEnabled && db) {
+                try {
+                    await db.collection('orders').doc(order.orderId).update({ status: 'rejected' });
+                } catch (err) {
+                    showToast('Cloud Update Error', 'error');
+                    return;
+                }
+            } else {
+                persistSharedState();
+            }
+
+            renderAdminAll();
+            showToast(`Order ${orderId} ကို Reject လုပ်ပြီးပါပြီ`, 'info');
+        }
+
+        // =====================================================================
+        // 6. SKINS & BULK REDEEM CODES MANAGEMENT
+        // =====================================================================
+        async function handleCreateSkin(e) {
+            e.preventDefault();
+            const hero = document.getElementById('skinHeroInput').value.trim();
+            const skinName = document.getElementById('skinNameInput').value.trim();
+            const role = document.getElementById('skinRoleInput').value;
+            const tier = document.getElementById('skinTierInput').value;
+            const price = parseInt(document.getElementById('skinPriceInput').value, 10);
+            const imageUrl = document.getElementById('skinImageInput').value.trim();
+
+            const tierGradients = {
+                'Legend': 'from-amber-800 via-orange-950 to-slate-950',
+                'KOF': 'from-rose-900 via-red-950 to-slate-950',
+                'Collector': 'from-yellow-800 via-amber-950 to-slate-950',
+                'Epic': 'from-violet-900 via-purple-950 to-slate-950',
+                'Starlight': 'from-cyan-900 via-sky-950 to-slate-950'
+            };
+
+            const newSkin = {
+                id: `${hero.toLowerCase().replace(/[^a-z0-9]/g, '_')}_${Date.now().toString().slice(-4)}`,
+                hero: hero,
+                skin: skinName,
+                role: role,
+                tier: tier,
+                price: price,
+                imageUrl: imageUrl,
+                artGradient: tierGradients[tier] || 'from-slate-800 via-slate-900 to-slate-950',
+                icon: 'sparkles',
+                codes: [],
+                stock: 0
+            };
+
+            if (isCloudEnabled && db) {
+                await db.collection('skins').doc(newSkin.id).set(newSkin);
+            } else {
+                adminSkins.unshift(newSkin);
+                persistSharedState();
+            }
+
+            e.target.reset();
+            renderAdminAll();
+            showToast(`${hero} - ${skinName} ကို Store ထဲ ထည့်သွင်းပြီးပါပြီ`, 'success');
+        }
+
+        async function handleBulkCodesSubmit(e) {
+            e.preventDefault();
+            const skinId = document.getElementById('bulkTargetSkinSelect').value;
+            const rawLines = document.getElementById('bulkCodesInput').value.trim();
+            const parsedCodes = rawLines
+                .split('\n')
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+
+            if (parsedCodes.length === 0) {
+                showToast('အနည်းဆုံး Redeem Code တစ်ခု ထည့်ပေးပါ', 'error');
+                return;
+            }
+
+            const skin = adminSkins.find(s => s.id === skinId);
+            if (!skin) return;
+
+            if (!Array.isArray(skin.codes)) skin.codes = [];
+            skin.codes.push(...parsedCodes);
+            skin.stock = skin.codes.length;
+
+            if (isCloudEnabled && db) {
+                await db.collection('skins').doc(skin.id).update({
+                    codes: skin.codes,
+                    stock: skin.stock
+                });
+            } else {
+                persistSharedState();
+            }
+
+            document.getElementById('bulkCodesInput').value = '';
+            renderAdminAll();
+            showToast(`${skin.hero} - ${skin.skin} အတွက် Code ${parsedCodes.length} ခု ထပ်ဖြည့်ပြီးပါပြီ`, 'success');
+        }
+
+        function renderSkinsAndCodesTab() {
+            const selectEl = document.getElementById('bulkTargetSkinSelect');
+            const prevSelected = selectEl.value;
+
+            selectEl.innerHTML = adminSkins.map(s => {
+                const count = Array.isArray(s.codes) ? s.codes.length : (s.stock || 0);
+                return `<option value="${s.id}">${s.hero} - ${s.skin} [${s.tier}] — Current Stock: ${count}</option>`;
+            }).join('');
+
+            if (prevSelected && adminSkins.some(s => s.id === prevSelected)) {
+                selectEl.value = prevSelected;
+            }
+
+            const inventoryEl = document.getElementById('adminInventoryList');
+            inventoryEl.innerHTML = adminSkins.map(s => {
+                const count = Array.isArray(s.codes) ? s.codes.length : (s.stock || 0);
+                return `
+                    <div class="p-3.5 flex items-center justify-between text-xs">
+                        <div>
+                            <p class="font-extrabold text-white">${s.hero} - ${s.skin}</p>
+                            <p class="text-[11px] text-slate-400">${s.role} • <span class="text-amber-400">${s.tier}</span> • ${formatMMK(s.price)}</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl font-mono font-extrabold ${count > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'}">
+                            ${count} Left
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // 7. STORE SETTINGS (PAYMENT NUMBERS & NAMES)
+        // =====================================================================
+        function loadPaymentSettingsForm() {
+            document.getElementById('kpayPhoneInput').value = paymentSettings.kpayPhone || '';
+            document.getElementById('kpayNameInput').value = paymentSettings.kpayName || '';
+            document.getElementById('wavePhoneInput').value = paymentSettings.wavePhone || '';
+            document.getElementById('waveNameInput').value = paymentSettings.waveName || '';
+        }
+
+        function handleSavePaymentSettings(e) {
+            e.preventDefault();
+            paymentSettings = {
+                kpayPhone: document.getElementById('kpayPhoneInput').value.trim(),
+                kpayName: document.getElementById('kpayNameInput').value.trim(),
+                wavePhone: document.getElementById('wavePhoneInput').value.trim(),
+                waveName: document.getElementById('waveNameInput').value.trim()
+            };
+            persistSharedState();
+            showToast('KPay / WavePay Payment Settings များ သိမ်းဆည်းပြီးပါပြီ', 'success');
+        }
+
+        // =====================================================================
+        // 8. TOAST HELPER & INITIALIZATION
+        // =====================================================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const themeMap = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-cyan-500/50 text-cyan-200'
+            };
+            toast.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-2xl text-xs font-bold flex items-center gap-2 transition-all duration-300 ${themeMap[type] || themeMap.success}`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function renderAdminAll() {
+            renderKPIs();
+            renderOrdersList();
+            renderSkinsAndCodesTab();
+            loadPaymentSettingsForm();
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            persistSharedState();
+            initAdminRealtimeListeners();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

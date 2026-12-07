@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MLBB Skin Vault - Customer Store</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & Noto Sans Myanmar -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDKs (Compat for single-file WebView compatibility) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+                    },
+                    colors: {
+                        esportsBg: '#0B0E17',
+                        esportsCard: '#121826',
+                        esportsSurface: '#192236',
+                        esportsGold: '#F59E0B',
+                        esportsCyan: '#06B6D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B0E17;
+            color: #F8FAFC;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .glass-header {
+            background: rgba(11, 14, 23, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .glass-nav {
+            background: rgba(18, 24, 38, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        /* Tier Badges */
+        .badge-legend { background: linear-gradient(135deg, #F59E0B 0%, #B45309 100%); box-shadow: 0 0 10px rgba(245, 158, 11, 0.35); }
+        .badge-kof { background: linear-gradient(135deg, #EF4444 0%, #991B1B 100%); box-shadow: 0 0 10px rgba(239, 68, 68, 0.35); }
+        .badge-collector { background: linear-gradient(135deg, #EAB308 0%, #854D0E 100%); box-shadow: 0 0 10px rgba(234, 179, 8, 0.35); }
+        .badge-epic { background: linear-gradient(135deg, #8B5CF6 0%, #5B21B6 100%); box-shadow: 0 0 10px rgba(139, 92, 246, 0.35); }
+        .badge-starlight { background: linear-gradient(135deg, #06B6D4 0%, #0E7490 100%); box-shadow: 0 0 10px rgba(6, 182, 212, 0.35); }
+    </style>
+</head>
+<body class="min-h-screen pb-24 select-none">
+
+    <!-- ==================== TOP APP HEADER ==================== -->
+    <header class="sticky top-0 z-40 glass-header px-4 py-3">
+        <div class="max-w-4xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-cyan-500 p-[1.5px] shadow-lg shadow-cyan-500/15">
+                    <div class="w-full h-full bg-esportsBg rounded-[10px] flex items-center justify-center">
+                        <i data-lucide="swords" class="w-5 h-5 text-amber-400"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-wide bg-gradient-to-r from-amber-300 via-white to-cyan-300 bg-clip-text text-transparent">
+                        MLBB SKIN VAULT
+                    </h1>
+                    <p class="text-[10px] text-slate-400 leading-none mt-0.5">Official Skin Redeem Code Shop</p>
+                </div>
+            </div>
+
+            <!-- Live Sync Status Indicator -->
+            <div id="syncStatusBadge" class="px-2.5 py-1 rounded-full bg-esportsCard border border-slate-800 flex items-center gap-1.5">
+                <span id="syncDot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                <span id="syncText" class="text-[10px] font-semibold text-slate-300">Live Store</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- ==================== MAIN VIEWPORT ==================== -->
+    <main class="max-w-4xl mx-auto px-4 pt-4">
+
+        <!-- ==================== TAB 1: SHOP STOREFRONT ==================== -->
+        <section id="tab-shop" class="space-y-4">
+            
+            <!-- Esports Promo Banner -->
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-esportsSurface via-[#141d33] to-esportsBg border border-amber-500/25 p-4 sm:p-5 shadow-xl">
+                <div class="absolute -right-10 -top-10 w-36 h-36 bg-amber-500/15 rounded-full blur-2xl"></div>
+                <div class="absolute -left-10 -bottom-10 w-36 h-36 bg-cyan-500/15 rounded-full blur-2xl"></div>
+                
+                <div class="relative z-10 space-y-1.5">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">
+                        <i data-lucide="zap" class="w-3 h-3"></i>
+                        INSTANT REDEEM CODE DELIVERY
+                    </div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white leading-snug">
+                        မိမိကြိုက်နှစ်သက်ရာ MLBB Skin ကို Redeem Code ဖြင့် တိုက်ရိုက်ဝယ်ယူပါ
+                    </h2>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        KPay / WavePay ဖြင့် ငွေလွှဲပြီး ပြေစာနောက်ဆုံး ၅ လုံး ထည့်သွင်းရုံဖြင့် စစ်ဆေးပြီးသည်နှင့် <span class="text-cyan-400 font-semibold">My Codes</span> ထဲတွင် Code ချက်ချင်းရယူနိုင်ပါသည်။
+                    </p>
+                </div>
+            </div>
+
+            <!-- Search Bar & Tier Category Filter Pills -->
+            <div class="space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="renderSkinsGrid()" 
+                        placeholder="Hero သို့မဟုတ် Skin နာမည် ရှာပါ (ဥပမာ - Gusion, Granger, KOF)..." 
+                        class="w-full bg-esportsCard border border-slate-800 focus:border-cyan-500 rounded-xl pl-10 pr-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition">
+                </div>
+
+                <!-- Category Pills: All, Legend, KOF, Collector, Epic, Starlight -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryPills">
+                    <button onclick="setCategory('All')" data-cat="All" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shrink-0 shadow transition">
+                        All (အားလုံး)
+                    </button>
+                    <button onclick="setCategory('Legend')" data-cat="Legend" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition">
+                        Legend
+                    </button>
+                    <button onclick="setCategory('KOF')" data-cat="KOF" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition">
+                        KOF
+                    </button>
+                    <button onclick="setCategory('Collector')" data-cat="Collector" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition">
+                        Collector
+                    </button>
+                    <button onclick="setCategory('Epic')" data-cat="Epic" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition">
+                        Epic
+                    </button>
+                    <button onclick="setCategory('Starlight')" data-cat="Starlight" class="cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition">
+                        Starlight
+                    </button>
+                </div>
+            </div>
+
+            <!-- Skins Grid -->
+            <div id="skinsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                <!-- Dynamically rendered Skin Cards -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: MY CODES & ORDER HISTORY ==================== -->
+        <section id="tab-codes" class="hidden space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base sm:text-lg font-extrabold text-white">ကျွန်ုပ်၏ Redeem Code များ</h2>
+                    <p class="text-xs text-slate-400">Admin စစ်ဆေးပြီးပါက Code ကို Copy ယူ၍ အသုံးပြုနိုင်ပါသည်</p>
+                </div>
+                <button onclick="switchTab('shop')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 text-xs font-bold">
+                    + ထပ်ဝယ်မည်
+                </button>
+            </div>
+
+            <!-- Orders List -->
+            <div id="myOrdersContainer" class="space-y-3">
+                <!-- Dynamically rendered Customer Orders -->
+            </div>
+
+            <!-- How to Redeem Instructions Card -->
+            <div class="bg-esportsCard border border-slate-800 rounded-2xl p-4 space-y-3 mt-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                        <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs sm:text-sm font-bold text-white">Redeem Code အသုံးပြုနည်း (How to Redeem)</h3>
+                        <p class="text-[11px] text-slate-400">MLBB Official Code Exchange တွင် ထည့်သွင်းနည်း</p>
+                    </div>
+                </div>
+
+                <ol class="space-y-2 text-xs text-slate-300 list-decimal list-inside bg-esportsBg/70 p-3.5 rounded-xl border border-slate-800/80 leading-relaxed">
+                    <li>အပေါ်မှ Approved ဖြစ်ပြီးသော <span class="text-cyan-400 font-semibold">Redeem Code</span> ကို <strong>Copy Code</strong> နှိပ်၍ ကူးယူပါ။</li>
+                    <li><a href="https://m.mobilelegends.com/en/codexchange" target="_blank" class="text-amber-400 underline font-semibold">m.mobilelegends.com/en/codexchange</a> သို့ ဝင်ရောက်ပါ။</li>
+                    <li><strong>Redemption Code</strong>, သင်၏ <strong>Game ID</strong> နှင့် <strong>Verification Code</strong> (ဂိမ်းထဲက Mail တွင်ပို့ပေးသော နံပါတ်) တို့ကို ဖြည့်ပါ။</li>
+                    <li><strong>Redeem</strong> ခလုတ်ကို နှိပ်လိုက်ပါက ဂိမ်းထဲက In-Game Mail ထဲသို့ Skin ချက်ချင်းရောက်ရှိပါမည်။</li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR (2 TABS ONLY) ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 glass-nav px-4 py-2">
+        <div class="max-w-md mx-auto grid grid-cols-2 gap-3">
+            <button onclick="switchTab('shop')" id="navBtn-shop" class="flex flex-col items-center justify-center py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 transition">
+                <i data-lucide="store" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold mt-0.5">Shop (ဆိုင်)</span>
+            </button>
+
+            <button onclick="switchTab('codes')" id="navBtn-codes" class="relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 border border-transparent transition">
+                <i data-lucide="ticket" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold mt-0.5">My Codes (ကုဒ်များ)</span>
+                <span id="unlockedBadge" class="hidden absolute top-1 right-10 px-1.5 py-0.2 rounded-full bg-cyan-500 text-slate-950 text-[9px] font-extrabold">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== CHECKOUT MODAL ==================== -->
+    <div id="checkoutModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-esportsCard border border-slate-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-cyan-400"></i>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white">ငွေပေးချေရန် (Checkout)</h3>
+                </div>
+                <button onclick="closeCheckoutModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Selected Skin Info Box -->
+            <div id="checkoutSkinCard" class="p-3.5 rounded-2xl bg-esportsBg border border-slate-800 flex items-center justify-between">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- Merchant Payment Accounts (KPay & WavePay with One-Tap Copy) -->
+            <div class="space-y-2.5">
+                <p class="text-xs font-bold text-slate-300">အောက်ပါ KPay သို့မဟုတ် WavePay သို့ ကျသင့်ငွေလွှဲပေးပါ -</p>
+                
+                <!-- KBZPay Row -->
+                <div class="p-3 rounded-xl bg-esportsSurface border border-blue-500/30 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-white text-xs shrink-0">KPay</div>
+                        <div>
+                            <p class="text-xs font-bold text-white">09798844210</p>
+                            <p class="text-[10px] text-slate-400">Account Name: U Kyaw Zin</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="copyToClipboard('09798844210', 'KPay ဖုန်းနံပါတ် Copy ကူးပြီးပါပြီ')" class="px-3 py-1.5 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1 active:scale-95 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                    </button>
+                </div>
+
+                <!-- WavePay Row -->
+                <div class="p-3 rounded-xl bg-esportsSurface border border-amber-500/30 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-lg bg-amber-400 flex items-center justify-center font-extrabold text-slate-950 text-xs shrink-0">Wave</div>
+                        <div>
+                            <p class="text-xs font-bold text-white">09798844210</p>
+                            <p class="text-[10px] text-slate-400">Account Name: U Kyaw Zin</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="copyToClipboard('09798844210', 'WavePay ဖုန်းနံပါတ် Copy ကူးပြီးပါပြီ')" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1 active:scale-95 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+                    </button>
+                </div>
+            </div>
+
+            <!-- Customer Order Form -->
+            <form onsubmit="handleOrderSubmit(event)" class="space-y-3 pt-1">
+                <!-- Payment Method Radio -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1.5">ငွေလွှဲခဲ့သည့် အမျိုးအစား ရွေးပါ</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payMethod" value="KBZPay" checked class="peer hidden">
+                            <div class="py-2 px-3 rounded-xl border border-slate-700 bg-esportsBg peer-checked:border-cyan-500 peer-checked:bg-cyan-500/15 text-center text-xs font-bold text-slate-300 peer-checked:text-cyan-300 transition">
+                                KBZPay ဖြင့်လွှဲပြီး
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="payMethod" value="WavePay" class="peer hidden">
+                            <div class="py-2 px-3 rounded-xl border border-slate-700 bg-esportsBg peer-checked:border-amber-400 peer-checked:bg-amber-400/15 text-center text-xs font-bold text-slate-300 peer-checked:text-amber-300 transition">
+                                WavePay ဖြင့်လွှဲပြီး
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Customer MLBB ID & Server ID -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">
+                        MLBB Game ID (Server ID) <span class="text-rose-400">*</span>
+                    </label>
+                    <input type="text" id="inputMlbbId" required placeholder="ဥပမာ - 123456789 (2045)" 
+                        class="w-full bg-esportsBg border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                </div>
+
+                <!-- Payment Transaction Last 5 Digits -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">
+                        ငွေလွှဲပြေစာ နောက်ဆုံး ၅ လုံး (Transaction Last 5 Digits) <span class="text-rose-400">*</span>
+                    </label>
+                    <input type="text" id="inputTxLast5" required maxlength="6" pattern="[0-9]{5,6}" placeholder="ဥပမာ - 84920" 
+                        class="w-full bg-esportsBg border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono tracking-wider text-white placeholder-slate-500 focus:outline-none">
+                </div>
+
+                <button type="submit" id="submitOrderBtn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-cyan-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 active:scale-98 transition">
+                    Submit Payment (ငွေလွှဲအတည်ပြုမည်)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. FIREBASE CONFIGURATION (Shared between Customer APK & Admin APK)
+        // Replace with your actual Firebase Project Config to enable live cloud sync
+        // =========================================================================
+        const FIREBASE_CONFIG = {
+            apiKey: "YOUR_FIREBASE_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        let db = null;
+        let isFirebaseLive = false;
+
+        try {
+            if (FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_FIREBASE_API_KEY") {
+                firebase.initializeApp(FIREBASE_CONFIG);
+                db = firebase.firestore();
+                isFirebaseLive = true;
+                document.getElementById('syncText').textContent = 'Cloud Live';
+                document.getElementById('syncDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            } else {
+                document.getElementById('syncText').textContent = 'Demo Mode';
+                document.getElementById('syncDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+            }
+        } catch (err) {
+            console.warn("Firebase fallback to local storage:", err);
+        }
+
+        // Unique Device/Customer ID so each customer sees their own orders cleanly
+        let customerDeviceId = localStorage.getItem('mlbb_customer_uid');
+        if (!customerDeviceId) {
+            customerDeviceId = 'CUST-' + Math.random().toString(36).substring(2, 10).toUpperCase();
+            localStorage.setItem('mlbb_customer_uid', customerDeviceId);
+        }
+
+        // =========================================================================
+        // 2. SEED CATALOG DATA (Fallback when Firebase is not yet configured)
+        // =========================================================================
+        const INITIAL_SKINS = [
+            {
+                id: 'gusion_k',
+                hero: 'Gusion',
+                skin: "K'",
+                tier: 'KOF',
+                price: 55000,
+                stock: 4,
+                artGradient: 'from-rose-900 via-red-950 to-slate-950',
+                badgeClass: 'badge-kof',
+                icon: 'flame'
+            },
+            {
+                id: 'granger_legend',
+                hero: 'Granger',
+                skin: 'Starfall Knight',
+                tier: 'Legend',
+                price: 75000,
+                stock: 2,
+                artGradient: 'from-amber-800 via-orange-950 to-slate-950',
+                badgeClass: 'badge-legend',
+                icon: 'crown'
+            },
+            {
+                id: 'chou_iori',
+                hero: 'Chou',
+                skin: 'Iori Yagami',
+                tier: 'KOF',
+                price: 60000,
+                stock: 3,
+                artGradient: 'from-purple-900 via-indigo-950 to-slate-950',
+                badgeClass: 'badge-kof',
+                icon: 'zap'
+            },
+            {
+                id: 'ling_collector',
+                hero: 'Ling',
+                skin: 'Serene Plume',
+                tier: 'Collector',
+                price: 48000,
+                stock: 5,
+                artGradient: 'from-yellow-800 via-amber-950 to-slate-950',
+                badgeClass: 'badge-collector',
+                icon: 'feather'
+            },
+            {
+                id: 'fanny_skylark',
+                hero: 'Fanny',
+                skin: 'Skylark',
+                tier: 'Epic',
+                price: 25000,
+                stock: 6,
+                artGradient: 'from-violet-900 via-purple-950 to-slate-950',
+                badgeClass: 'badge-epic',
+                icon: 'sparkles'
+            },
+            {
+                id: 'kagura_waterlily',
+                hero: 'Kagura',
+                skin: 'Water Lily',
+                tier: 'Starlight',
+                price: 18500,
+                stock: 8,
+                artGradient: 'from-cyan-900 via-sky-950 to-slate-950',
+                badgeClass: 'badge-starlight',
+                icon: 'droplets'
+            },
+            {
+                id: 'franco_legend',
+                hero: 'Franco',
+                skin: 'King of Hell',
+                tier: 'Legend',
+                price: 72000,
+                stock: 1,
+                artGradient: 'from-red-950 via-stone-900 to-slate-950',
+                badgeClass: 'badge-legend',
+                icon: 'skull'
+            },
+            {
+                id: 'wanwan_collector',
+                hero: 'Wanwan',
+                skin: 'Pixel Blast',
+                tier: 'Collector',
+                price: 45000,
+                stock: 0,
+                artGradient: 'from-blue-900 via-indigo-950 to-slate-950',
+                badgeClass: 'badge-collector',
+                icon: 'gamepad-2'
+            }
+        ];
+
+        // =========================================================================
+        // 3. STATE & DATA SYNCHRONIZATION (Firestore Realtime + LocalStorage)
+        // =========================================================================
+        let skinsList = JSON.parse(localStorage.getItem('mlbb_shared_skins')) || INITIAL_SKINS;
+        let customerOrders = JSON.parse(localStorage.getItem('mlbb_shared_orders')) || [];
+        let selectedCategory = 'All';
+        let activeCheckoutSkin = null;
+
+        function initRealtimeSync() {
+            if (isFirebaseLive && db) {
+                // 1. Listen to live Skins & Stock updates from Admin APK
+                db.collection('skins').onSnapshot((snapshot) => {
+                    const liveSkins = [];
+                    snapshot.forEach(doc => {
+                        liveSkins.push({ id: doc.id, ...doc.data() });
+                    });
+                    if (liveSkins.length > 0) {
+                        skinsList = liveSkins;
+                        renderSkinsGrid();
+                    }
+                });
+
+                // 2. Listen to this Customer's Orders for instant Redeem Code unlock
+                db.collection('orders')
+                    .where('customerId', '==', customerDeviceId)
+                    .onSnapshot((snapshot) => {
+                        const liveOrders = [];
+                        snapshot.forEach(doc => {
+                            liveOrders.push({ id: doc.id, ...doc.data() });
+                        });
+                        liveOrders.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                        customerOrders = liveOrders;
+                        renderMyOrders();
+                        updateUnlockedBadge();
+                    });
+            } else {
+                // Offline / Demo LocalStorage listener (syncs across tabs if opened together)
+                window.addEventListener('storage', (e) => {
+                    if (e.key === 'mlbb_shared_skins') {
+                        skinsList = JSON.parse(e.newValue) || INITIAL_SKINS;
+                        renderSkinsGrid();
+                    }
+                    if (e.key === 'mlbb_shared_orders') {
+                        customerOrders = JSON.parse(e.newValue) || [];
+                        renderMyOrders();
+                        updateUnlockedBadge();
+                    }
+                });
+            }
+        }
+
+        // =========================================================================
+        // 4. UI RENDERING: STOREFRONT GRID
+        // =========================================================================
+        function formatMMK(num) {
+            return Number(num).toLocaleString('en-US') + ' Ks';
+        }
+
+        function getTierClass(tier) {
+            const map = {
+                'Legend': 'badge-legend',
+                'KOF': 'badge-kof',
+                'Collector': 'badge-collector',
+                'Epic': 'badge-epic',
+                'Starlight': 'badge-starlight'
+            };
+            return map[tier] || 'badge-epic';
+        }
+
+        function setCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-pill px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 shrink-0 shadow transition';
+                } else {
+                    btn.className = 'cat-pill px-4 py-1.5 rounded-xl text-xs font-semibold bg-esportsCard text-slate-300 border border-slate-800 shrink-0 transition';
+                }
+            });
+            renderSkinsGrid();
+        }
+
+        function renderSkinsGrid() {
+            const grid = document.getElementById('skinsGrid');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const filtered = skinsList.filter(item => {
+                const matchSearch = item.hero.toLowerCase().includes(query) || item.skin.toLowerCase().includes(query);
+                const matchCat = selectedCategory === 'All' || item.tier.toLowerCase() === selectedCategory.toLowerCase();
+                return matchSearch && matchCat;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full py-12 text-center bg-esportsCard border border-slate-800 rounded-2xl">
+                        <i data-lucide="search-x" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
+                        <p class="text-sm font-bold text-slate-300">ရှာဖွေသော Skin မတွေ့ပါ</p>
+                        <p class="text-xs text-slate-500 mt-1">အခြား Hero သို့မဟုတ် Category ပြောင်း၍ ရှာကြည့်ပါ</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            grid.innerHTML = filtered.map(skin => {
+                const stockCount = typeof skin.stock === 'number' ? skin.stock : (skin.codes ? skin.codes.length : 0);
+                const isAvailable = stockCount > 0;
+                const bgGrad = skin.artGradient || 'from-slate-800 via-slate-900 to-slate-950';
+
+                return `
+                    <div class="group bg-esportsCard border border-slate-800/90 hover:border-amber-500/40 rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg transition-all">
+                        <!-- HD Skin Artwork Card Header -->
+                        <div class="relative h-28 bg-gradient-to-br ${bgGrad} p-3 flex flex-col justify-between overflow-hidden">
+                            <div class="flex items-center justify-between z-10">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider text-white ${getTierClass(skin.tier)}">
+                                    ${skin.tier}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold backdrop-blur-md ${isAvailable ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'}">
+                                    ${isAvailable ? `Stock: ${stockCount}` : 'Sold Out'}
+                                </span>
+                            </div>
+
+                            <!-- Decorative Emblem -->
+                            <div class="absolute right-2 bottom-1 opacity-15 group-hover:scale-110 transition-transform">
+                                <i data-lucide="${skin.icon || 'sparkles'}" class="w-16 h-16 text-white"></i>
+                            </div>
+
+                            <div class="z-10">
+                                <p class="text-[11px] font-semibold text-slate-300 leading-none">${skin.hero}</p>
+                                <h3 class="text-sm font-extrabold text-white truncate mt-0.5">${skin.skin}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Price & Buy Action -->
+                        <div class="p-3 space-y-2.5">
+                            <div>
+                                <p class="text-[10px] text-slate-400">Redeem Code ဈေးနှုန်း</p>
+                                <p class="text-sm font-extrabold text-amber-400">${formatMMK(skin.price)}</p>
+                            </div>
+
+                            <button onclick="openCheckoutModal('${skin.id}')" ${!isAvailable ? 'disabled' : ''} 
+                                class="w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition
+                                ${isAvailable 
+                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-md shadow-cyan-500/15 active:scale-95' 
+                                    : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                <i data-lucide="${isAvailable ? 'shopping-cart' : 'lock'}" class="w-3.5 h-3.5"></i>
+                                ${isAvailable ? 'Buy Code' : 'Out of Stock'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 5. CHECKOUT MODAL & ORDER SUBMISSION
+        // =========================================================================
+        function openCheckoutModal(skinId) {
+            const skin = skinsList.find(s => s.id === skinId);
+            if (!skin) return;
+
+            activeCheckoutSkin = skin;
+            document.getElementById('checkoutSkinCard').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${skin.artGradient || 'from-slate-800 to-slate-950'} flex items-center justify-center border border-white/10">
+                        <i data-lucide="${skin.icon || 'sparkles'}" class="w-5 h-5 text-amber-400"></i>
+                    </div>
+                    <div>
+                        <span class="px-1.5 py-0.2 rounded text-[9px] font-bold text-white ${getTierClass(skin.tier)}">${skin.tier}</span>
+                        <h4 class="text-sm font-extrabold text-white mt-0.5">${skin.hero} - ${skin.skin}</h4>
+                        <p class="text-[10px] text-slate-400">Instant Skin Redeem Voucher</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] text-slate-400">ကျသင့်ငွေ</p>
+                    <p class="text-sm font-extrabold text-amber-400">${formatMMK(skin.price)}</p>
+                </div>
+            `;
+
+            document.getElementById('inputMlbbId').value = '';
+            document.getElementById('inputTxLast5').value = '';
+
+            const modal = document.getElementById('checkoutModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeCheckoutModal() {
+            const modal = document.getElementById('checkoutModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function handleOrderSubmit(e) {
+            e.preventDefault();
+            if (!activeCheckoutSkin) return;
+
+            const payMethod = document.querySelector('input[name="payMethod"]:checked').value;
+            const mlbbId = document.getElementById('inputMlbbId').value.trim();
+            const txLast5 = document.getElementById('inputTxLast5').value.trim();
+
+            const orderPayload = {
+                orderId: 'ORD-' + Math.floor(10000 + Math.random() * 90000),
+                customerId: customerDeviceId,
+                skinId: activeCheckoutSkin.id,
+                hero: activeCheckoutSkin.hero,
+                skin: activeCheckoutSkin.skin,
+                tier: activeCheckoutSkin.tier,
+                price: activeCheckoutSkin.price,
+                paymentMethod: payMethod,
+                mlbbId: mlbbId,
+                txLast5: txLast5,
+                status: 'pending', // 'pending' | 'approved' | 'rejected'
+                redeemCode: '',
+                timestamp: Date.now(),
+                createdAtText: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+
+            if (isFirebaseLive && db) {
+                try {
+                    await db.collection('orders').doc(orderPayload.orderId).set(orderPayload);
+                } catch (err) {
+                    showToast('Network Error: ထပ်မံကြိုးစားကြည့်ပါ', 'error');
+                    return;
+                }
+            } else {
+                // Save to Shared LocalStorage (readable by Admin APK/Tab)
+                customerOrders.unshift(orderPayload);
+                localStorage.setItem('mlbb_shared_orders', JSON.stringify(customerOrders));
+            }
+
+            closeCheckoutModal();
+            showToast('ငွေလွှဲအချက်အလက် ပို့ပြီးပါပြီ! Admin စစ်ဆေးပြီးပါက Code ရရှိပါမည်။', 'success');
+            switchTab('codes');
+        }
+
+        // =========================================================================
+        // 6. MY CODES & ORDERS VIEW
+        // =========================================================================
+        function renderMyOrders() {
+            const container = document.getElementById('myOrdersContainer');
+            const myOwnOrders = customerOrders.filter(o => o.customerId === customerDeviceId);
+
+            if (myOwnOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="py-12 text-center bg-esportsCard border border-slate-800 rounded-2xl px-4">
+                        <i data-lucide="ticket" class="w-10 h-10 text-slate-600 mx-auto mb-2"></i>
+                        <p class="text-sm font-bold text-slate-300">ဝယ်ယူထားသော Skin Code မရှိသေးပါ</p>
+                        <p class="text-xs text-slate-500 mt-1">Shop ထဲမှ မိမိကြိုက်နှစ်သက်ရာ Skin ကို ဝယ်ယူနိုင်ပါသည်</p>
+                        <button onclick="switchTab('shop')" class="mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">
+                            Skin များကြည့်ရန်
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = myOwnOrders.map(order => {
+                let badgeHtml = '';
+                let bodyHtml = '';
+
+                if (order.status === 'pending') {
+                    badgeHtml = `
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                            Pending Verification
+                        </span>
+                    `;
+                    bodyHtml = `
+                        <div class="p-3 rounded-xl bg-esportsBg border border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+                            <span>${order.paymentMethod} (ပြေစာ: <strong class="text-white font-mono">#${order.txLast5}</strong>) ကို Admin စစ်ဆေးနေပါသည်။</span>
+                        </div>
+                    `;
+                } else if (order.status === 'approved') {
+                    badgeHtml = `
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                            Approved
+                        </span>
+                    `;
+                    bodyHtml = `
+                        <div class="p-3.5 rounded-xl bg-gradient-to-r from-cyan-950/70 to-emerald-950/70 border border-cyan-500/40 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold text-cyan-300 flex items-center gap-1">
+                                    <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Unlocked Redeem Code
+                                </span>
+                                <span class="text-[10px] text-slate-400">MLBB ID: ${order.mlbbId}</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-esportsBg px-3 py-2.5 rounded-xl border border-cyan-500/30">
+                                <code class="font-mono text-sm font-extrabold text-amber-300 tracking-wider select-all">${order.redeemCode}</code>
+                                <button onclick="copyToClipboard('${order.redeemCode}', 'Redeem Code ကို Copy ကူးပြီးပါပြီ!')" 
+                                    class="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center gap-1 active:scale-95 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Code
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    badgeHtml = `
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                            <i data-lucide="x-circle" class="w-3.5 h-3.5"></i>
+                            Rejected
+                        </span>
+                    `;
+                    bodyHtml = `
+                        <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 text-xs text-rose-300">
+                            ငွေလွှဲပြေစာ မှားယွင်းနေပါသဖြင့် ငြင်းပယ်ခံရပါသည်။ ပြေစာမှန်ကန်စွာဖြင့် ထပ်မံတင်ပေးပါ။
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-esportsCard border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[10px] font-mono text-slate-400">${order.orderId}</span>
+                                    <span class="text-[10px] text-slate-500">• ${order.createdAtText || ''}</span>
+                                </div>
+                                <h4 class="text-sm font-extrabold text-white mt-0.5">${order.hero} - ${order.skin} <span class="text-xs font-semibold text-amber-400">(${order.tier})</span></h4>
+                                <p class="text-xs font-bold text-slate-300 mt-0.5">${formatMMK(order.price)}</p>
+                            </div>
+                            ${badgeHtml}
+                        </div>
+                        ${bodyHtml}
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function updateUnlockedBadge() {
+            const approvedCount = customerOrders.filter(o => o.customerId === customerDeviceId && o.status === 'approved').length;
+            const badge = document.getElementById('unlockedBadge');
+            if (approvedCount > 0) {
+                badge.textContent = approvedCount;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 7. TAB NAVIGATION & UTILITIES
+        // =========================================================================
+        function switchTab(tab) {
+            const shopSec = document.getElementById('tab-shop');
+            const codesSec = document.getElementById('tab-codes');
+            const navShop = document.getElementById('navBtn-shop');
+            const navCodes = document.getElementById('navBtn-codes');
+
+            if (tab === 'shop') {
+                shopSec.classList.remove('hidden');
+                codesSec.classList.add('hidden');
+                navShop.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 transition';
+                navCodes.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 border border-transparent transition';
+            } else {
+                shopSec.classList.add('hidden');
+                codesSec.classList.remove('hidden');
+                navCodes.className = 'relative flex flex-col items-center justify-center py-1.5 rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 transition';
+                navShop.className = 'flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 border border-transparent transition';
+                renderMyOrders();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function copyToClipboard(text, message) {
+            const temp = document.createElement('input');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast(message, 'success');
+        }
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const styleMap = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+            };
+            el.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-2xl text-xs font-bold flex items-center gap-2 transition-all duration-300 ${styleMap[type] || styleMap.success}`;
+            el.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle'}" class="w-4 h-4 shrink-0"></i>
+                <span>${msg}</span>
+            `;
+            container.appendChild(el);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // Boot Customer App
+        window.addEventListener('DOMContentLoaded', () => {
+            initRealtimeSync();
+            renderSkinsGrid();
+            renderMyOrders();
+            updateUnlockedBadge();
+        });
+    </script>
+</body>
+</html>
